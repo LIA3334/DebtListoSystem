@@ -1,0 +1,95 @@
+
+> debtlisto-server@1.0.0 test
+> node --test test/*.test.js
+
+TAP version 13
+# Subtest: peso conversion is exact and rejects malformed or excessive precision
+ok 1 - peso conversion is exact and rejects malformed or excessive precision
+  ---
+  duration_ms: 1.111291
+  type: 'test'
+  ...
+# Subtest: all five sample flat term rates are correct
+ok 2 - all five sample flat term rates are correct
+  ---
+  duration_ms: 0.799628
+  type: 'test'
+  ...
+# Subtest: minimum amount boundary and configurable threshold apply to combined principal
+ok 3 - minimum amount boundary and configurable threshold apply to combined principal
+  ---
+  duration_ms: 1.119633
+  type: 'test'
+  ...
+# Subtest: invalid terms and negative/over-limit rates rejected
+ok 4 - invalid terms and negative/over-limit rates rejected
+  ---
+  duration_ms: 0.206647
+  type: 'test'
+  ...
+# Subtest: cent rounding preserves principal and interest with installments differing by at most one cent
+ok 5 - cent rounding preserves principal and interest with installments differing by at most one cent
+  ---
+  duration_ms: 0.705979
+  type: 'test'
+  ...
+# Subtest: month-end, leap-year and year rollover preserve anchor day
+ok 6 - month-end, leap-year and year rollover preserve anchor day
+  ---
+  duration_ms: 0.139648
+  type: 'test'
+  ...
+# Subtest: penalty waits through grace period, applies once and respects cap
+ok 7 - penalty waits through grace period, applies once and respects cap
+  ---
+  duration_ms: 0.218294
+  type: 'test'
+  ...
+# Subtest: percentage penalty is flat against original scheduled installment and zero cap disables it
+ok 8 - percentage penalty is flat against original scheduled installment and zero cap disables it
+  ---
+  duration_ms: 0.104586
+  type: 'test'
+  ...
+# Subtest: all six installment statuses including partially paid overdue
+ok 9 - all six installment statuses including partially paid overdue
+  ---
+  duration_ms: 0.33632
+  type: 'test'
+  ...
+# Subtest: allocation applies penalty, then interest, then principal, never overallocates
+ok 10 - allocation applies penalty, then interest, then principal, never overallocates
+  ---
+  duration_ms: 0.776524
+  type: 'test'
+  ...
+# Subtest: payment planner handles partial, advance and full settlement across debts
+ok 11 - payment planner handles partial, advance and full settlement across debts
+  ---
+  duration_ms: 6.417913
+  type: 'test'
+  ...
+# Subtest: payment planner rejects skipping earlier debt, stale amounts, duplicates, invalid dates and overpayment
+ok 12 - payment planner rejects skipping earlier debt, stale amounts, duplicates, invalid dates and overpayment
+  ---
+  duration_ms: 0.283581
+  type: 'test'
+  ...
+# Subtest: settled installments and previously recorded dates cannot be repaid or backdated
+ok 13 - settled installments and previously recorded dates cannot be repaid or backdated
+  ---
+  duration_ms: 0.13507
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 59.331051
+
+Source syntax checks: passed (Node --check and TypeScript JSX parser).
+Live MySQL integration and Vite build: not run (npm registry DNS unavailable; no MySQL server).
