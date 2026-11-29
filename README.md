@@ -1,3 +1,5 @@
+> **DebtListo 2.1 update:** Existing 2.0 installations must apply `database/upgrade_2_1.sql` first. See [UPDATE_2_1.md](UPDATE_2_1.md) for the non-destructive upgrade, new features and verification instructions.
+
 # DebtListo 2 — Debt and Installment Management System
 
 The upgraded version of the supplied DebtListo project. It retains React 18, Vite, Tailwind CSS, Axios, Lucide, Node.js, Express 4, MySQL2, MySQL and bcryptjs. No payment gateway, SMS service, cloud account or paid dependency is required.

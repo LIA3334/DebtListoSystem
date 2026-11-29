@@ -7,7 +7,7 @@ async function authenticate(req, res, next) { try {
     const t = tokenOf(req);
     if (!t || !/^\w{64}$/.test(t))
         return res.status(401).json({ message: 'Please log in.' });
-    const [u] = await rows(db, "SELECT u.id,u.username,u.role,u.customer_id,c.full_name FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN customers c ON c.id=u.customer_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND u.status='active'", [hash(t)]);
+    const [u] = await rows(db, "SELECT u.id,u.username,u.role,u.customer_id,c.full_name,cp.image_version photo_version FROM sessions s JOIN users u ON u.id=s.user_id LEFT JOIN customers c ON c.id=u.customer_id LEFT JOIN customer_photos cp ON cp.customer_id=u.customer_id WHERE s.token_hash=? AND s.expires_at>UTC_TIMESTAMP() AND u.status='active'", [hash(t)]);
     if (!u || (u.role === 'customer' && !u.customer_id))
         return res.status(401).json({ message: 'Session expired or account unavailable.' });
     req.user = u;

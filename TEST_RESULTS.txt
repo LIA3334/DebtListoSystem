@@ -93,3 +93,11 @@ ok 13 - settled installments and previously recorded dates cannot be repaid or b
 
 Source syntax checks: passed (Node --check and TypeScript JSX parser).
 Live MySQL integration and Vite build: not run (npm registry DNS unavailable; no MySQL server).
+
+
+DebtListo 2.1 verification
+------------------------
+23/23 automated tests passed (13 existing financial, 7 image, 3 customer grouping).
+All frontend JS/JSX/MJS syntax parsed successfully; all backend/test JS syntax checked successfully.
+Live smoke test extended for photo access, storage and removal; not executed here (no running MySQL).
+No new npm dependencies. Browser rendering and live integration require local verification.

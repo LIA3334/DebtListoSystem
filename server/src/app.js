@@ -8,15 +8,19 @@ app.disable('x-powered-by');
 app.use((req, res, next) => { res.set({ 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'no-referrer', 'Cache-Control': 'no-store' }); if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && (req.headers.origin && req.headers.origin !== origin || !req.is('application/json')))
     return res.status(403).json({ message: 'Untrusted origin or content type.' }); next(); });
 app.use(cors({ origin, credentials: true }));
-app.use(express.json({ limit: '64kb' }));
+const { imageRequest } = require('./services/images');
+const normalJson = express.json({ limit: '64kb' }), imageJson = express.json({ limit: '3mb' });
+app.use((req,res,next) => (imageRequest(req.method,req.path) ? imageJson : normalJson)(req,res,next));
 app.get('/api/health', async (req, res) => { try {
     await rows(db, 'SELECT 1');
     await rows(db, "SELECT name FROM migration_log WHERE name='legacy-v2'").then(x => { if (!x.length)
         throw Error('migration required'); });
+    await rows(db, 'SELECT customer_id FROM customer_photos LIMIT 0');
+    await rows(db, 'SELECT product_id FROM product_photos LIMIT 0');
     res.json({ status: 'ok', database: 'connected' });
 }
 catch (e) {
-    res.status(503).json({ message: 'Database unavailable or migration required.' });
+    res.status(503).json({ message: 'Database unavailable or migration required. For version 2.1, apply database/upgrade_2_1.sql.' });
 } });
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/system'));
