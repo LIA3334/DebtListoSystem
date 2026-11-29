@@ -4,6 +4,7 @@ import api from '../services/api';
 import { Button, Field } from './shared';
 const photoUrl = (path, version) => version ? `${api.defaults.baseURL.replace(/\/$/, '')}${path}?v=${encodeURIComponent(version)}` : '';
 export const profilePhoto = user => photoUrl('/profile/photo', user?.photo_version);
+export const customerPhoto = customer => photoUrl(`/customers/${customer.id}/photo`, customer.photo_version);
 export const productPhoto = p => photoUrl(`/products/${p.id}/photo`, p.photo_version);
 export function Photo({ src, alt, avatar = false, large = false }) {
     const [failed, setFailed] = useState(false);
