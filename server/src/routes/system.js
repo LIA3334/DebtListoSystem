@@ -61,6 +61,18 @@ r.get('/products/:id/photo', async (req,res) => { const k=id(req.params.id); con
 r.post('/products', admin, async (req, res) => { const b = req.body; const image = b.photo === undefined ? undefined : parseImage(b.photo); const vals = [f.text(b.name, 150, true), f.text(b.category, 100, true), f.text(b.description || '', 1000), f.cents(b.price), f.integer(b.stock, 0, 1000000), flag(b.available), flag(b.eligible)]; const result = await tx(async (c) => { const x = await rows(c, 'INSERT INTO products(name,category,description,price_cents,stock,available,eligible) VALUES(?,?,?,?,?,?,?)', vals); await rows(c, 'INSERT INTO inventory_movements(product_id,delta,actor_id,reason) VALUES(?,?,?,?)', [x.insertId, vals[4], actor(req), 'Initial stock']); await savePhoto(c,'product',x.insertId,image); await audit(c, actor(req), 'product_created', x.insertId, { photo: image?.version || null }); return x.insertId; }); res.status(201).json({ id: result }); });
 r.put('/products/:id', admin, async (req, res) => { const k = id(req.params.id), b = req.body; const image = b.photo === undefined ? undefined : parseImage(b.photo); const vals = [f.text(b.name, 150, true), f.text(b.category, 100, true), f.text(b.description || '', 1000), f.cents(b.price), flag(b.available), flag(b.eligible)]; await tx(async (c) => { const [p] = await rows(c, 'SELECT * FROM products WHERE id=? FOR UPDATE', [k]); if (!p)
     f.fail('Product not found.', 404); await rows(c, 'UPDATE products SET name=?,category=?,description=?,price_cents=?,available=?,eligible=? WHERE id=?', [...vals, k]); await savePhoto(c,'product',k,image); await audit(c, actor(req), 'product_updated', k, { before: p, ...(image !== undefined ? { photo: image?.version || null } : {}) }); }); res.json({ message: 'Product updated.' }); });
+// Reversible catalog removal preserves product IDs, photos, inventory and debt history.
+r.post('/products/:id/availability', admin, async (req, res) => {
+    const k = id(req.params.id), available = flag(req.body.available); confirm(req.body);
+    await tx(async c => {
+        const [p] = await rows(c, 'SELECT * FROM products WHERE id=? FOR UPDATE', [k]);
+        if (!p) f.fail('Product not found.', 404);
+        if (Boolean(p.available) === available) return;
+        await rows(c, 'UPDATE products SET available=? WHERE id=?', [available, k]);
+        await audit(c, actor(req), available ? 'product_restored' : 'product_removed_from_catalog', k, { before: Boolean(p.available), available });
+    });
+    res.json({ message: available ? 'Product restored.' : 'Product removed from catalog.' });
+});
 r.post('/products/:id/stock', admin, async (req, res) => { const k = id(req.params.id), delta = f.integer(req.body.delta, -1000000, 1000000), reason = f.text(req.body.reason, 150, true); confirm(req.body); if (!delta)
     f.fail('Stock change cannot be zero.'); await tx(async (c) => { const [p] = await rows(c, 'SELECT * FROM products WHERE id=? FOR UPDATE', [k]); if (!p)
     f.fail('Product not found.', 404); if (p.stock + delta < 0 || p.stock + delta > 1000000)
@@ -73,8 +85,28 @@ r.get('/customers/:id/photo', admin, async (req, res) => {
 });
 r.get('/profile', async (req, res) => { if (!own(req))
     return res.json(req.user); const [p] = await rows(db, 'SELECT c.*,l.limit_cents FROM customers c LEFT JOIN customer_limits l ON l.customer_id=c.id WHERE c.id=?', [own(req)]); res.json(p); });
-r.get('/profile/photo', allowRoles('customer'), async (req,res) => { const [photo]=await rows(db,'SELECT mime_type,image_data FROM customer_photos WHERE customer_id=?',[own(req)]); return sendPhoto(res,photo); });
-r.put('/profile/photo', allowRoles('customer'), async (req,res) => { const image=parseImage(req.body.photo); await tx(async c=>{ await lockCustomer(c,own(req)); await savePhoto(c,'customer',own(req),image); await audit(c,actor(req),image?'profile_photo_updated':'profile_photo_removed',own(req)); }); res.json({photo_version:image?.version || null}); });
+r.get('/profile/photo', allowRoles('admin', 'customer'), async (req, res) => {
+    const [photo] = req.user.role === 'admin'
+        ? await rows(db, 'SELECT mime_type,image_data FROM admin_photos WHERE user_id=?', [actor(req)])
+        : await rows(db, 'SELECT mime_type,image_data FROM customer_photos WHERE customer_id=?', [own(req)]);
+    return sendPhoto(res, photo);
+});
+r.put('/profile/photo', allowRoles('admin', 'customer'), async (req, res) => {
+    const image = parseImage(req.body.photo);
+    await tx(async c => {
+        if (req.user.role === 'admin') {
+            const [u] = await rows(c, "SELECT id FROM users WHERE id=? AND role='admin' AND status='active' FOR UPDATE", [actor(req)]);
+            if (!u) f.fail('Account unavailable.', 403);
+            await savePhoto(c, 'admin', actor(req), image);
+            await audit(c, actor(req), image ? 'admin_profile_photo_updated' : 'admin_profile_photo_removed', actor(req));
+        } else {
+            await lockCustomer(c, own(req));
+            await savePhoto(c, 'customer', own(req), image);
+            await audit(c, actor(req), image ? 'profile_photo_updated' : 'profile_photo_removed', own(req));
+        }
+    });
+    res.json({ photo_version: image?.version || null });
+});
 const customerFields = b => [f.text(b.full_name, 150, true), f.text(b.contact_number || '', 30), f.text(b.address || '', 255)];
 r.post('/customers', admin, async (req, res) => { const b = req.body; const k = await tx(async (c) => { const v = await rows(c, 'INSERT INTO customers(full_name,contact_number,address) VALUES(?,?,?)', customerFields(b)); await rows(c, 'INSERT INTO customer_limits(customer_id,limit_cents) VALUES(?,?)', [v.insertId, b.limit === '' || b.limit == null ? null : f.cents(b.limit, 0)]); await audit(c, actor(req), 'customer_created', v.insertId); return v.insertId; }); res.status(201).json({ id: k }); });
 r.put('/customers/:id', admin, async (req, res) => { const k = id(req.params.id), b = req.body; await tx(async (c) => { const before = await lockCustomer(c, k); await rows(c, 'UPDATE customers SET full_name=?,contact_number=?,address=? WHERE id=?', [...customerFields(b), k]); await rows(c, 'INSERT INTO customer_limits(customer_id,limit_cents) VALUES(?,?) ON DUPLICATE KEY UPDATE limit_cents=VALUES(limit_cents)', [k, b.limit === '' || b.limit == null ? null : f.cents(b.limit, 0)]); await audit(c, actor(req), 'customer_updated', k, { before, limit: b.limit }); }); res.json({ message: 'Customer updated.' }); });

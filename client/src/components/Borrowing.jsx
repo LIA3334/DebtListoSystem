@@ -22,11 +22,11 @@ import {
   Stat,
   csv,
 } from "./shared";
-function Borrow({ data, admin, busy, save }) {
-  const [kind, setKind] = useState("cash"),
+function Borrow({ data, admin, busy, save, initialProduct }) {
+  const [kind, setKind] = useState(initialProduct ? "product" : "cash"),
     [amount, setAmount] = useState(""),
     [customer, setCustomer] = useState(""),
-    [items, setItems] = useState({}),
+    [items, setItems] = useState(() => initialProduct ? { [initialProduct.id]: 1 } : {}),
     [months, setMonths] = useState(1),
     [description, setDescription] = useState(""),
     [q, setQ] = useState(null),

@@ -10,13 +10,14 @@ import {
   Bell,
   LogOut,
   Menu,
-  Store,
   RefreshCw,
   ShieldCheck,
   FileBarChart,
   UserRound,
+  ChevronRight,
 } from "lucide-react";
 import api from "./services/api";
+import brandMark from "./assets/debtlisto-mark.webp";
 import {
   money,
   peso,
@@ -38,6 +39,11 @@ import {
   csv,
 } from "./components/shared";
 import { Auth } from "./components/Auth";
+import {
+  CustomerDirectory,
+  ProductCatalog,
+  ProductQuickView,
+} from "./components/Catalog";
 import { Dashboard } from "./components/Dashboard";
 import { Borrow, DebtDetail } from "./components/Borrowing";
 import { Payment, Receipt } from "./components/Payments";
@@ -109,6 +115,14 @@ function App() {
     [customerFilter, setCustomerFilter] = useState("all"),
     [mobile, setMobile] = useState(false);
   const [scheduleCustomer, setScheduleCustomer] = useState(null);
+  useEffect(() => {
+    if (!mobile) return;
+    const closeOnEscape = (e) => {
+      if (e.key === "Escape") setMobile(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [mobile]);
   const admin = user?.role === "admin";
   const session = useRef(0);
   const mutation = useRef(false);
@@ -207,6 +221,7 @@ function App() {
   }
   const go = (p) => {
     setPage(p);
+    setMobile(false);
     setModal(null);
   };
   const matches = (x) =>
@@ -242,6 +257,17 @@ function App() {
       />
     );
   const nav = admin ? adminNav : customerNav;
+  const navGroups = admin
+    ? [
+        ["Main", nav.slice(0, 3)],
+        ["Management", nav.slice(3, 7)],
+        ["System", nav.slice(7)],
+      ]
+    : [
+        ["Main", nav.slice(0, 3)],
+        ["Store", nav.slice(3, 5)],
+        ["Account", nav.slice(5)],
+      ];
   const activeList = admin
     ? activeCustomers(data.customers, data.debts, data.installments)
     : [];
@@ -434,59 +460,80 @@ function App() {
   return (
     <div className="layout">
       {/* Sidebar navigation */}
-      <aside className={mobile ? "sidebar open" : "sidebar"}>
+      <aside
+        id="portal-navigation"
+        className={mobile ? "sidebar open" : "sidebar"}
+      >
         <div className="brand">
-          <Store size={29} />
+          <img
+            className="brand-mark"
+            src={brandMark}
+            alt=""
+            width="48"
+            height="48"
+          />
           <div>
             <b>DebtListo</b>
             <small>Debt & installment system</small>
           </div>
         </div>
-        <nav>
-          {nav.map(([p, l, Icon]) => (
-            <button
-              key={p}
-              className={page === p ? "nav active" : "nav"}
-              onClick={() => go(p)}
-            >
-              <Icon size={19} />
-              {l}
-              {p === "notifications" &&
-                !admin &&
-                data.notifications.some((n) => !n.read_at) && (
-                  <span className="dot" />
-                )}
-            </button>
+        <nav aria-label={admin ? "Admin navigation" : "Customer navigation"}>
+          {navGroups.map(([group, links]) => (
+            <div className="nav-group" key={group}>
+              <div className="nav-group-label">{group}</div>
+              {links.map(([p, l, Icon]) => (
+                <button
+                  type="button"
+                  key={p}
+                  className={page === p ? "nav active" : "nav"}
+                  aria-current={page === p ? "page" : undefined}
+                  onClick={() => go(p)}
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  <span>{l}</span>
+                  {p === "notifications" && !admin &&
+                    data.notifications.some((n) => !n.read_at) && (
+                      <span className="dot" aria-label="Unread notifications" />
+                    )}
+                </button>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="side-bottom">
-          <small>{admin ? "Administrator" : "Customer portal"}</small>
           <button
             type="button"
             className="account-identity"
             onClick={() => go("profile")}
           >
-            {!admin && (
-              <Photo
-                src={profilePhoto(user)}
-                avatar
-                alt="Your profile picture"
-              />
-            )}
-            <b>{user.full_name || user.username}</b>
+            <Photo src={profilePhoto(user)} avatar alt="Your profile picture" />
+            <span className="account-copy">
+              <b>{user.full_name || user.username}</b>
+              <small>{admin ? "Administrator" : "Customer portal"}</small>
+            </span>
+            <ChevronRight size={17} aria-hidden="true" />
           </button>
-          <button className="nav" onClick={logout}>
-            <LogOut size={18} /> Sign out
+          <button type="button" className="nav sign-out" onClick={logout}>
+            <LogOut size={18} aria-hidden="true" /> Sign out
           </button>
         </div>
       </aside>
 
+      {mobile && (
+        <button
+          className="mobile-scrim"
+          aria-label="Close navigation"
+          onClick={() => setMobile(false)}
+        />
+      )}
       {/* Main content area */}
       <main>
         <header className="topbar">
           <button
             className="mobile-menu"
-            aria-label="Open navigation"
+            aria-label={mobile ? "Close navigation" : "Open navigation"}
+            aria-expanded={mobile}
+            aria-controls="portal-navigation"
             onClick={() => setMobile(!mobile)}
           >
             <Menu />
@@ -716,72 +763,13 @@ function App() {
                 </Button>
               }
             >
-              {toolbar([], false)}
-              <Table
-                rows={data.customers.filter(matches)}
-                columns={[
-                  [
-                    "full_name",
-                    "Name",
-                    (r) => (
-                      <span className="detail-heading">
-                        <Photo
-                          src={customerPhoto(r)}
-                          avatar
-                          alt={`Profile picture of ${r.full_name}`}
-                        />
-                        <span>{r.full_name}</span>
-                      </span>
-                    ),
-                  ],
-                  ["contact_number", "Contact"],
-                  ["address", "Address"],
-                  [
-                    "limit_cents",
-                    "Credit limit",
-                    (r) =>
-                      r.limit_cents == null
-                        ? "Unlimited"
-                        : money(r.limit_cents),
-                  ],
-                  [
-                    "balance_cents",
-                    "Outstanding",
-                    (r) => money(r.balance_cents),
-                  ],
-                  ["active_count", "Active"],
-                  ["completed_count", "Completed"],
-                  ["overdue_count", "Overdue"],
-                  [
-                    "account_status",
-                    "Account",
-                    (r) => <Status value={r.account_status || "No login"} />,
-                  ],
-                  [
-                    "actions",
-                    "Actions",
-                    (r) => (
-                      <div className="inline-actions">
-                        <Button
-                          secondary
-                          onClick={() =>
-                            setModal({ type: "customerDetail", record: r })
-                          }
-                        >
-                          Profile
-                        </Button>
-                        <Button
-                          secondary
-                          onClick={() =>
-                            setModal({ type: "customer", record: r })
-                          }
-                        >
-                          Edit
-                        </Button>
-                      </div>
-                    ),
-                  ],
-                ]}
+              <CustomerDirectory
+                customers={data.customers}
+                busy={busy}
+                onProfile={(record) =>
+                  setModal({ type: "customerDetail", record })
+                }
+                onEdit={(record) => setModal({ type: "customer", record })}
               />
             </Section>
           )}
@@ -791,7 +779,11 @@ function App() {
             <>
               <Section
                 title="Product catalog"
-                subtitle="Product prices are captured in borrowing agreements; stock is deducted at release."
+                subtitle={
+                  admin
+                    ? "Manage product availability, prices, and inventory. Stock is deducted at release."
+                    : "Explore available products, check stock, and choose a repayment plan."
+                }
                 action={
                   admin && (
                     <Button onClick={() => setModal({ type: "product" })}>
@@ -800,81 +792,61 @@ function App() {
                   )
                 }
               >
-                {toolbar([], false)}
-                <Table
-                  rows={data.products.filter(matches)}
-                  columns={[
-                    [
-                      "name",
-                      "Product",
-                      (r) => (
-                        <span className="product-name">
-                          <Photo src={productPhoto(r)} alt={r.name} />
-                          <span>{r.name}</span>
-                        </span>
-                      ),
-                    ],
-                    ["category", "Category"],
-                    ["description", "Description"],
-                    ["price_cents", "Price", (r) => money(r.price_cents)],
-                    ["stock", "Stock"],
-                    [
-                      "available",
-                      "Availability",
-                      (r) => (
-                        <Status
-                          value={r.available ? "Available" : "Unavailable"}
-                        />
-                      ),
-                    ],
-                    [
-                      "eligible",
-                      "Credit eligible",
-                      (r) => (r.eligible ? "Yes" : "No"),
-                    ],
-                    ...(admin
-                      ? [
-                          [
-                            "actions",
-                            "Actions",
-                            (r) => (
-                              <div className="inline-actions">
-                                <Button
-                                  secondary
-                                  onClick={() =>
-                                    setModal({ type: "product", record: r })
-                                  }
-                                >
-                                  Edit
-                                </Button>
-                                <Button
-                                  secondary
-                                  onClick={() =>
-                                    setModal({ type: "stock", record: r })
-                                  }
-                                >
-                                  Adjust stock
-                                </Button>
-                              </div>
-                            ),
-                          ],
-                        ]
-                      : []),
-                  ]}
+                <ProductCatalog
+                  products={data.products}
+                  admin={admin}
+                  busy={busy}
+                  onEdit={(record) => setModal({ type: "product", record })}
+                  onStock={(record) => setModal({ type: "stock", record })}
+                  onAvailability={(record) => {
+                    const available = !record.available;
+                    if (
+                      confirm(
+                        available
+                          ? `Restore ${record.name} to the catalog?`
+                          : `Remove ${record.name} from the customer catalog? Existing records are kept. Unreleased requests cannot be released while unavailable.`,
+                      )
+                    )
+                      act(
+                        () =>
+                          api.post(`/products/${record.id}/availability`, {
+                            available,
+                            confirm: true,
+                          }),
+                        available
+                          ? "Product restored."
+                          : "Product removed from customer catalog.",
+                      );
+                  }}
+                  onQuickView={(record) =>
+                    setModal({ type: "productQuickView", record })
+                  }
+                  onBorrow={(record) =>
+                    setModal({ type: "borrow", product: record })
+                  }
                 />
               </Section>
               {admin && (
                 <Section title="Inventory history">
-                  <Table
-                    rows={data.inventory}
-                    columns={[
-                      ["created_at", "Date"],
-                      ["name", "Product"],
-                      ["delta", "Quantity change"],
-                      ["debt_id", "Debt ID"],
-                      ["reason", "Reason"],
-                    ]}
-                  />
+                  <div className="inventory-grid">
+                    {data.inventory.map((r) => (
+                      <article className="inventory-card" key={r.id}>
+                        <small>{r.created_at}</small>
+                        <h3>{r.name}</h3>
+                        <span className="inventory-delta">
+                          {Number(r.delta) > 0 ? "+" : ""}
+                          {r.delta} units
+                        </span>
+                        <p>{r.reason}</p>
+                        <small>
+                          {r.debt_id ? `Debt #${r.debt_id}` : "No linked debt"}
+                        </small>
+                      </article>
+                    ))}
+                  </div>
+                  {!data.inventory.length && (
+                    <p className="empty">No inventory movements recorded.</p>
+                  )}
                 </Section>
               )}
             </>
@@ -1074,6 +1046,7 @@ function App() {
               customer: "Customer profile",
               customerDetail: "Customer overview",
               product: "Product details",
+              productQuickView: "Product preview",
               stock: "Adjust stock",
               penalty: "Penalty adjustment",
             }[modal.type]
@@ -1092,8 +1065,18 @@ function App() {
               {error}
             </div>
           )}
+          {modal.type === "productQuickView" && !admin && (
+            <ProductQuickView
+              product={modal.record}
+              busy={busy}
+              onBorrow={(record) =>
+                setModal({ type: "borrow", product: record })
+              }
+            />
+          )}
           {modal.type === "borrow" && (
             <Borrow
+              initialProduct={modal.product}
               data={data}
               admin={admin}
               busy={busy}

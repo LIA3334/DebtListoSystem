@@ -1,3 +1,5 @@
+> **Admin profile photo update:** Existing installations must execute `database/upgrade_admin_photos.sql` before starting the updated server. Fresh installations already include the table in `database/upgrade.sql`. See [UPDATE_ADMIN_PHOTOS.md](UPDATE_ADMIN_PHOTOS.md).
+
 > **DebtListo 2.1 update:** Existing 2.0 installations must apply `database/upgrade_2_1.sql` first. See [UPDATE_2_1.md](UPDATE_2_1.md) for the non-destructive upgrade, new features and verification instructions.
 
 # DebtListo 2 — Debt and Installment Management System
@@ -179,3 +181,7 @@ If your test API differs, set TEST_API_URL. The integration test covers login, a
 * Notifications are in-app only; no email/SMS, external payments, automatic bank verification, or push notifications. Refresh or revisit the portal to fetch notifications. Scheduled maintenance requires the server to be running.
 * Single store / two roles; all admins can adjust/reverse, no separate supervisor approval. Reports and tables fetch all accessible ledger rows and filter in the browser, suitable for a small academic project; for large datasets use server-side pagination and reporting aggregates. Some views cap audit history to the latest 1,000 and notifications to 200. Legacy tables remain available through the admin archive API, not a separate archive UI. No automated backup scheduler. Receipts use browser printing/PDF, not a server-generated PDF file.
 * Session tokens are hashed with SHA-256, passwords bcrypt, restricted origins, cookie flags and live status checks. Use HTTPS, a restricted database user, safe backups and dependency vulnerability review before production. Login/register throttling is process-local and not persistent. CSRF protection relies on strict same-site cookies, JSON-only writes, CORS and origin checks. No public deployment security certification is implied. No real customer data or real credentials are included.
+
+## Warm editorial UI refresh
+
+See [UI_UPDATE.md](UI_UPDATE.md) for the latest card-based customer and product views, safe catalog removal, and upgrade instructions. No new database migration is needed for an existing v2.1 installation.

@@ -248,28 +248,26 @@ function Profile({ user, busy, save, savePhoto }) {
   }, []);
   return (
     <Section title="Account details">
-      {user.role === "customer" && (
-        <div className="profile-photo-section">
-          <h3>Profile picture</h3>
-          <PhotoInput
-            label="Your profile picture"
-            existing={profilePhoto(user)}
-            value={photo}
-            onChange={setPhoto}
-            onPending={setReading}
-            busy={busy}
-            avatar
-          />
-          <Button
-            disabled={busy || reading || photo === undefined}
-            onClick={async () => {
-              if (await savePhoto(photo)) setPhoto(undefined);
-            }}
-          >
-            Save profile picture
-          </Button>
-        </div>
-      )}
+      <div className="profile-photo-section">
+        <h3>Profile picture</h3>
+        <PhotoInput
+          label="Your profile picture"
+          existing={profilePhoto(user)}
+          value={photo}
+          onChange={setPhoto}
+          onPending={setReading}
+          busy={busy}
+          avatar
+        />
+        <Button
+          disabled={busy || reading || photo === undefined}
+          onClick={async () => {
+            if (await savePhoto(photo)) setPhoto(undefined);
+          }}
+        >
+          Save profile picture
+        </Button>
+      </div>
       <p>
         {user.username} · {user.role}
       </p>

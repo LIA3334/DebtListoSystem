@@ -1,6 +1,6 @@
 const { rows } = require('./store');
 // Table/column names are fixed internal constants, never supplied by a request.
-const tables = { customer: ['customer_photos', 'customer_id'], product: ['product_photos', 'product_id'] };
+const tables = { admin: ['admin_photos', 'user_id'], customer: ['customer_photos', 'customer_id'], product: ['product_photos', 'product_id'] };
 async function savePhoto(c, kind, id, image) {
     const [table, key] = tables[kind];
     if (image === undefined) return;

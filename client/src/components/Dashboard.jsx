@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from "react";
-import { Store } from "lucide-react";
+import { Users, Wallet, Coins, Clock, CalendarDays, CheckCircle, ClipboardList, Banknote, Percent, AlertTriangle } from "lucide-react";
 import api from "../services/api";
 import {
   money,
@@ -18,9 +18,31 @@ import {
   Table,
   Modal,
   Form,
-  Stat,
   csv,
 } from "./shared";
+const metricIcons = {
+  "Registered customers": Users,
+  "Active debts": Wallet,
+  "Outstanding receivables": Coins,
+  "Overdue installments": Clock,
+  "This month's remaining due": CalendarDays,
+  "Completed debts": CheckCircle,
+  "Pending requests": ClipboardList,
+  "Principal collected": Banknote,
+  "Interest collected": Percent,
+  "Penalties collected": AlertTriangle,
+};
+function Stat({ label, value, detail }) {
+  const Icon = metricIcons[label];
+  return (
+    <div className="stat">
+      {Icon && <Icon className="dashboard-stat-icon" aria-hidden="true" />}
+      <span>{label}</span>
+      <strong>{value}</strong>
+      {detail && <small>{detail}</small>}
+    </div>
+  );
+}
 function Dashboard({ data, admin, go, start, openReceipt }) {
   const paid = data.payments.filter((p) => !p.reversed_at),
     active = data.debts.filter((d) => d.status === "active"),
@@ -60,7 +82,7 @@ function Dashboard({ data, admin, go, start, openReceipt }) {
         </div>
         <Button onClick={start}>+ New borrowing</Button>
       </div>
-      <div className="stats">
+      <div className="stats dashboard-stats">
         {admin && (
           <Stat label="Registered customers" value={data.customers.length} />
         )}

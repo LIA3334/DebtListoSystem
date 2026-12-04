@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useId } from "react";
 const money = (n) =>
   new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(
     Number(n || 0) / 100,
@@ -99,6 +99,7 @@ function Table({ columns, rows, empty = "No records found." }) {
 }
 function Modal({ title, close, children, wide = false }) {
   const ref = useRef(null);
+  const titleId = useId();
   useEffect(() => {
     const el = ref.current;
     el.showModal();
@@ -109,6 +110,7 @@ function Modal({ title, close, children, wide = false }) {
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       className={wide ? "modal wide" : "modal"}
       onCancel={(e) => {
         e.preventDefault();
@@ -116,7 +118,7 @@ function Modal({ title, close, children, wide = false }) {
       }}
     >
       <header>
-        <h2>{title}</h2>
+        <h2 id={titleId}>{title}</h2>
         <button
           aria-label="Close dialog"
           type="button"
@@ -156,6 +158,82 @@ function Stat({ label, value, detail }) {
     </div>
   );
 }
+
+function BrandMark({
+  subtitle = "Debt & installment management",
+  hero = false,
+  className = "",
+}) {
+  return (
+    <div
+      className={["brand-mark", hero ? "hero" : "", className]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      <svg
+        className="brand-emblem"
+        viewBox="0 0 84 84"
+        role="img"
+        aria-label="DebtListo monogram"
+      >
+        <rect
+          x="7"
+          y="7"
+          width="70"
+          height="70"
+          rx="22"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+        />
+        <path
+          d="M28 24v36"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M28 24h9.5c11.7 0 20.5 7.2 20.5 18s-8.8 18-20.5 18H28"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M54.5 24v36H39.2"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3.2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M22 16.5h40"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          opacity="0.32"
+          strokeLinecap="round"
+        />
+        <path
+          d="M22 67.5h40"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.1"
+          opacity="0.22"
+          strokeLinecap="round"
+        />
+      </svg>
+      <div className="brand-copy">
+        <b>DebtListo</b>
+        <small>{subtitle}</small>
+      </div>
+    </div>
+  );
+}
+
 function csv(name, columns, rows) {
   const esc = (v) => {
     let s = String(v ?? "");
@@ -195,5 +273,6 @@ export {
   Modal,
   Form,
   Stat,
+  BrandMark,
   csv,
 };

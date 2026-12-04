@@ -17,10 +17,11 @@ app.get('/api/health', async (req, res) => { try {
         throw Error('migration required'); });
     await rows(db, 'SELECT customer_id FROM customer_photos LIMIT 0');
     await rows(db, 'SELECT product_id FROM product_photos LIMIT 0');
+    await rows(db, 'SELECT user_id FROM admin_photos LIMIT 0');
     res.json({ status: 'ok', database: 'connected' });
 }
 catch (e) {
-    res.status(503).json({ message: 'Database unavailable or migration required. For version 2.1, apply database/upgrade_2_1.sql.' });
+    res.status(503).json({ message: 'Database unavailable or migration required. Apply database/upgrade_2_1.sql and database/upgrade_admin_photos.sql.' });
 } });
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api', require('./routes/system'));
