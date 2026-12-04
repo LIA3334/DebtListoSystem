@@ -2,7 +2,7 @@ const crypto = require('node:crypto');
 const { db, rows } = require('../services/store');
 const hash = t => crypto.createHash('sha256').update(t).digest('hex');
 const tokenOf = req => (req.headers.cookie || '').split(';').map(x => x.trim()).find(x => x.startsWith('debtlisto_session='))?.slice(18);
-const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: process.env.COOKIE_SECURE === 'true', path: '/api', maxAge: 8 * 3600000 };
+const cookieOptions = { httpOnly: true, sameSite: 'strict', secure: require('../config/runtime').production() || process.env.COOKIE_SECURE === 'true', path: '/api', maxAge: 8 * 3600000 };
 async function authenticate(req, res, next) { try {
     const t = tokenOf(req);
     if (!t || !/^\w{64}$/.test(t))

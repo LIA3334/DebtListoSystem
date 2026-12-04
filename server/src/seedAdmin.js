@@ -27,9 +27,11 @@ async function seedAdmin() {
     console.log(`Admin '${username}' created successfully.`);
   }
 }
-seedAdmin()
+if (require.main === module) seedAdmin()
   .catch((error) => {
     console.error(error.message);
     process.exitCode = 1;
   })
   .finally(() => db.end());
+
+module.exports = seedAdmin;

@@ -128,9 +128,11 @@ async function migrate() {
     console.log("Migration completed and balances reconciled.");
   });
 }
-migrate()
+if (require.main === module) migrate()
   .catch((e) => {
     console.error(e.message);
     process.exitCode = 1;
   })
   .finally(() => db.end());
+
+module.exports = migrate;

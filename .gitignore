@@ -19,3 +19,14 @@ build/
 
 # Logs
 *.log
+
+# Never commit live database exports, secrets or private keys.
+*.sql
+!/server/schema/bootstrap.sql
+*.pem
+*.key
+*.p12
+*.pfx
+*.env.local
+coverage/
+.vite/

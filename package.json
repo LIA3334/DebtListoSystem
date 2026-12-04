@@ -1,0 +1,14 @@
+{
+  "name": "debtlisto",
+  "version": "2.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22 <23"
+  },
+  "scripts": {
+    "build": "npm ci --prefix server --omit=dev && npm ci --prefix client --include=dev && npm --prefix client run build",
+    "start": "npm --prefix server run start:render",
+    "test": "npm --prefix server test",
+    "test:deploy": "node server/test/deployment-http.js"
+  }
+}
