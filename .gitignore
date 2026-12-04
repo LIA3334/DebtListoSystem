@@ -1,6 +1,21 @@
-node_modules/
+# Database folder
+/database/
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build files
 dist/
-.DS_Store
+build/
+
+# Database backups
+*.dump
+*.bak
+
+# Logs
 *.log
-database/*.sqlite
